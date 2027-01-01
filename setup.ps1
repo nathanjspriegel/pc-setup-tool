@@ -1,6 +1,7 @@
-$apps = @("Discord.Discord", "7zip.7zip", "VideoLAN.VLC")
+param([string]$List = "apps.txt")
 
-$logFile = "$PSScriptRoot\setup.log" 
+$listPath = "$PSScriptRoot\$List"
+$logFile = "$PSScriptRoot\setup.log"
 
 function Write-Log($message) {
     $time = Get-Date -Format "yyyy-MM-dd HH:mm"
@@ -8,30 +9,36 @@ function Write-Log($message) {
     Add-Content -Path $logFile -Value "$time | $message"
 }
 
+if (-not (Test-Path -Path $listPath)) {
+    Write-Log "App list not found: $listPath"
+    exit 1
+}
+
+$apps = Get-Content $listPath
 
 foreach ($app in $apps) {
-    Write-Log("Checking $app...")
+    Write-Log "Checking $app..."
     winget list --id $app --exact | Out-Null
 
     if ($LASTEXITCODE -eq 0) {
-        Write-Log("$app already installed")
+        Write-Log "$app already installed"
     }
     elseif ($LASTEXITCODE -eq -1978335212) {
-        Write-Log("Installing $app...")
+        Write-Log "Installing $app..."
         winget install --id $app --exact --silent --accept-package-agreements --accept-source-agreements
 
         if ($LASTEXITCODE -eq 0) {
-            Write-Log("$app installed")
+            Write-Log "$app installed"
         }
         elseif ($LASTEXITCODE -eq -1978334964) {
-            Write-Log("$app was cancelled")
+            Write-Log "$app was cancelled"
         }
         else {
-            Write-Log("$app failed (code $LASTEXITCODE)")
+            Write-Log "$app failed (code $LASTEXITCODE)"
         }
     }
     else {
-        Write-Log("Could not check $app (code $LASTEXITCODE)")
+        Write-Log "Could not check $app (code $LASTEXITCODE)"
     }
 }
 
