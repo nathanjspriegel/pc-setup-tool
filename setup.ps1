@@ -14,7 +14,7 @@ if (-not (Test-Path -Path $listPath)) {
     exit 1
 }
 
-$apps = Get-Content $listPath
+$apps = Get-Content $listPath | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
 
 foreach ($app in $apps) {
     Write-Log "Checking $app..."
